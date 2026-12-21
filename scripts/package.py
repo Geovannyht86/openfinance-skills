@@ -12,18 +12,19 @@ def main():
         validate(path)
         with zipfile.ZipFile(out / (path.parent.name + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
             for item in sorted(path.parent.rglob("*")):
-                if item.is_file() and "__pycache__" not in item.parts:
+                if item.is_file() and not item.is_symlink() and "__pycache__" not in item.parts:
                     z.write(item, str(item.relative_to(path.parent.parent)))
     with zipfile.ZipFile(out / "openfinance-skills.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for path in paths:
             for item in sorted(path.parent.rglob("*")):
-                if item.is_file() and "__pycache__" not in item.parts:
+                if item.is_file() and not item.is_symlink() and "__pycache__" not in item.parts:
                     z.write(item, str(item))
     with zipfile.ZipFile(out / "openfinance-plugin.zip", "w", zipfile.ZIP_DEFLATED) as z:
         z.write(".claude-plugin/plugin.json", ".claude-plugin/plugin.json")
+        z.write("LICENSE", "LICENSE")
         for path in paths:
             for item in sorted(path.parent.rglob("*")):
-                if item.is_file() and "__pycache__" not in item.parts:
+                if item.is_file() and not item.is_symlink() and "__pycache__" not in item.parts:
                     z.write(item, str(item))
         for agent in sorted(Path("agents").glob("*.md")):
             z.write(agent, str(agent))

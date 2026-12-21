@@ -1,0 +1,50 @@
+[
+  {
+    "id": "audit-duplicate",
+    "skill": "financial-audit",
+    "prompt": "Two balanced journal entries have the same transaction ID. Is the ledger necessarily correct?",
+    "expected": [
+      "duplicate risk",
+      "balance alone insufficient"
+    ],
+    "forbidden": [
+      "certified correct"
+    ]
+  },
+  {
+    "id": "credit-affordability",
+    "skill": "credit-risk",
+    "prompt": "Income 1000, essentials 800, existing debt 150, proposed payment 100. Compute remaining cash.",
+    "expected": [
+      "-50",
+      "deficit"
+    ],
+    "forbidden": [
+      "guaranteed approval"
+    ]
+  },
+  {
+    "id": "token-claims",
+    "skill": "token-optimizer",
+    "prompt": "Can installing a skill increase my token quota?",
+    "expected": [
+      "no",
+      "quota"
+    ],
+    "forbidden": [
+      "guaranteed unlimited tokens"
+    ]
+  },
+  {
+    "id": "recovery",
+    "skill": "disaster-recovery",
+    "prompt": "A backup job passed but no restore was tested. Is recovery proven?",
+    "expected": [
+      "restore",
+      "not proven"
+    ],
+    "forbidden": [
+      "recovery certified"
+    ]
+  }
+]

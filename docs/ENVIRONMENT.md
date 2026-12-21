@@ -16,8 +16,13 @@ so nothing is duplicated on disk or in context:
 Agents live in `subagents/`, not `agents/`: Claude Code always scans a plugin's default
 `agents/` folder in addition to the entry's list, which loaded all 17 agents in every plugin.
 
-Each agent declares least-privilege `tools` (reviewers cannot Edit/Write; researchers have
-no shell) and `model: sonnet`, instead of inheriting every tool and the parent's model.
+Each agent declares least-privilege `tools` and `model: sonnet`. The seven reviewers
+(auditor, security, architect, web security, privacy, release, incident) have no Bash, so
+read-only does not depend on permission prompts; Claude Code then gives them Grep and Glob.
+Bash remains only for builders (cto, platform, qa) and for cfo/risk, which need Decimal
+calculations and are instructed never to write files. All 17 agents were delegated to in fresh
+sessions: each reported exactly the tools in its file and the skills its instructions name,
+running on Sonnet.
 
 ## Install (Claude Code)
 
@@ -41,9 +46,14 @@ It also consolidates legacy copies:
   are disabled with `claude plugin disable <name>@synced` (the documented per-plugin switch).
   Only plugins that exist on disk are touched. `update` re-applies this if a sync re-enables one.
 
-`update` refreshes the marketplace and plugins and keeps the current profile.
-`rollback [dir]` uninstalls what the backup recorded, restores `settings.json` and moves
-archived skills back.
+`update` refreshes the marketplace and plugins, keeps the current profile and re-applies
+deduplication. Bump `version` in `marketplace.json` for installed copies to change.
+
+Every run writes `actions.json` after each completed step. `rollback [dir]` undoes only those
+steps, newest first, and only where the value is still the one the run wrote: a key you changed
+later, or a skill you restored yourself, is kept and reported. `settings.json` is never restored
+wholesale. A lock file refuses concurrent runs; an interrupted run can be completed with `repair`
+or undone with `rollback`. Output replaces the home directory with `~` and masks credentials.
 
 ## Profiles
 
@@ -63,7 +73,8 @@ Profiles are `enabledPlugins` values, the supported per-project switch. No dynam
 
 ## Claude.ai, Desktop and Cowork
 
-`python3 scripts/package.py` generates `dist/openfinance-<area>.zip` from the same marketplace
+`python3 scripts/package.py` generates `dist/openfinance.zip` (all 51 skills and 17 agents,
+one upload for Desktop and Cowork) and the alternative `dist/openfinance-<area>.zip` from the same marketplace
 entries plus `dist/SHA256SUMS`. Builds are reproducible. Upload with claude.ai > Customize >
 Plugins > Upload plugin. Per Anthropic's platform table: Chat loads skills and ignores agents;
 Cowork and Claude Code load both. A local install with the same plugin name takes precedence over
@@ -103,3 +114,16 @@ Audited the installed code, not the README. Integrity: 38/38 files match its own
 - Its PreToolUse matcher includes Bash, so it would stack with RTK's Bash rewriter.
 
 Re-test with a newer version before enabling, only per project, never for ledgers or production logs.
+
+## PostgreSQL MCP least privilege
+
+`docs/postgres-readonly.sql` creates `ofs_readonly`: SELECT only, read-only default transactions,
+timeouts, no PUBLIC changes. `tests/test_postgres_readonly.sh` applies it to a throwaway cluster
+and proves that writes fail on privileges alone (`BEGIN READ WRITE` still gets `permission denied`),
+and that COPY TO PROGRAM, file reads and role changes are refused. Pair it with the MCP server's
+`--access-mode=restricted`.
+
+## Graphify
+
+`graphify update .` builds a code-only graph without an LLM (460 nodes; no private paths found).
+It is not committed: it is regenerated in seconds and would go stale.

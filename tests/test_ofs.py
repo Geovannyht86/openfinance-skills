@@ -119,6 +119,7 @@ class OfsTest(unittest.TestCase):
         before = {p: p.read_bytes() for p in self.cfg.rglob("*") if p.is_file()}
         out = self.quiet("dry-run")
         self.assertIn("DRY", out)
+        self.assertNotIn(str(Path.home()), out)
         self.assertEqual(before, {p: p.read_bytes() for p in self.cfg.rglob("*") if p.is_file()})
 
     def test_install_is_idempotent_and_preserves_settings(self):

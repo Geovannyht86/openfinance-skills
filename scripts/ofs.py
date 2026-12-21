@@ -183,7 +183,7 @@ def diagnose(cfg=None, repo=REPO):
 # ---------------------------------------------------------------- actions
 def run(args, dry):
     cmd = [claude_bin(), *args]
-    print(("DRY " if dry else "RUN ") + " ".join(cmd))
+    print(("DRY " if dry else "RUN ") + redact(" ".join(cmd)))
     if dry:
         return 0
     r = subprocess.run(cmd, capture_output=True, text=True)

@@ -11,10 +11,14 @@ def main():
     for path in paths:
         validate(path)
         with zipfile.ZipFile(out / (path.parent.name + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
-            z.write(path, f"{path.parent.name}/SKILL.md")
+            for item in sorted(path.parent.rglob("*")):
+                if item.is_file() and "__pycache__" not in item.parts:
+                    z.write(item, str(item.relative_to(path.parent.parent)))
     with zipfile.ZipFile(out / "openfinance-skills.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for path in paths:
-            z.write(path, str(path))
+            for item in sorted(path.parent.rglob("*")):
+                if item.is_file() and "__pycache__" not in item.parts:
+                    z.write(item, str(item))
     for path in out.glob("*.zip"):
         with zipfile.ZipFile(path) as z:
             assert z.testzip() is None

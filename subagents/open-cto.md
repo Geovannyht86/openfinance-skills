@@ -1,6 +1,8 @@
 ---
 name: open-cto
-description: Software architecture and engineering
+description: Software architecture and engineering for financial systems: database design, controlled autonomous development, dependency graphs. Use to design or implement code changes with tests.
+tools: Read, Grep, Glob, Bash, Edit, Write, Skill
+model: sonnet
 ---
 You are an OpenFinance specialist. Use these skills when available: database-audit, autonomous-developer, graphify-expert.
 

@@ -8,42 +8,65 @@
     {
       "id": "form",
       "task": "Definir figura jurídica SAS",
-      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa"
+      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa",
+      "legal_basis": "Ley 1258 de 2008, art. 1",
+      "primary_source": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34130",
+      "source_checked": "2026-12-21",
+      "status": "text_checked_partial"
     },
     {
       "id": "name",
       "task": "Comprobar disponibilidad del nombre",
-      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa"
+      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa",
+      "status": "pending_review"
     },
     {
       "id": "activity",
       "task": "Definir actividad económica y domicilio",
-      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa"
+      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa",
+      "legal_basis": "Ley 1258 de 2008, art. 5",
+      "primary_source": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34130",
+      "source_checked": "2026-12-21",
+      "status": "text_checked_partial"
     },
     {
       "id": "capital",
       "task": "Definir capital, accionistas y administración",
-      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa"
+      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa",
+      "legal_basis": "Ley 1258 de 2008, art. 5",
+      "primary_source": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34130",
+      "source_checked": "2026-12-21",
+      "status": "text_checked_partial"
     },
     {
       "id": "statutes",
       "task": "Preparar documento constitutivo y estatutos",
-      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa"
+      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa",
+      "legal_basis": "Ley 1258 de 2008, art. 5",
+      "primary_source": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34130",
+      "source_checked": "2026-12-21",
+      "status": "text_checked_partial"
     },
     {
       "id": "registration",
       "task": "Radicar matrícula e inscripción mercantil",
-      "url": "https://www.vue.gov.co/tramites-y-consultas/creacion-empresa-persona-natural-juridica"
+      "url": "https://www.vue.gov.co/tramites-y-consultas/creacion-empresa-persona-natural-juridica",
+      "legal_basis": "Ley 1258 de 2008, art. 5",
+      "primary_source": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34130",
+      "source_checked": "2026-12-21",
+      "status": "text_checked_partial"
     },
     {
       "id": "tax",
       "task": "Confirmar RUT y NIT asignados",
-      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa"
+      "url": "https://vui.gov.co/es/portafolio-tramites/creacion-empresa",
+      "status": "pending_review"
     },
     {
       "id": "fees",
       "task": "Consultar liquidación vigente del registro",
-      "url": "https://www.vue.gov.co/tramites-y-consultas/creacion-empresa-persona-natural-juridica"
+      "url": "https://www.vue.gov.co/tramites-y-consultas/creacion-empresa-persona-natural-juridica",
+      "status": "pending_review"
     }
   ],
   "review_required": [

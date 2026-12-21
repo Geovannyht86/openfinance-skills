@@ -2,7 +2,7 @@
   "version": "0.1",
   "jurisdiction": "CO",
   "scope": "SAS comercial ordinaria; no cubre permisos sectoriales",
-  "reviewed": "2026-12-21",
+  "reviewed": null,
   "review_interval_days": 30,
   "rules": [
     {
@@ -55,5 +55,7 @@
     "Aportes que requieren escritura pública",
     "Protección de datos",
     "Renovación mercantil y obligaciones periódicas"
-  ]
+  ],
+  "drafted": "2026-12-21",
+  "verification_status": "pending_primary_source_review"
 }

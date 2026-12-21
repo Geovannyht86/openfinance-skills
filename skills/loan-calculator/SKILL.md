@@ -21,3 +21,6 @@ Provide scope, assumptions, method, evidence, findings, severity where applicabl
 
 ## Español
 Calcula cuotas, tasas y costos. Aplica el procedimiento anterior, conserva evidencia verificable y declara las limitaciones. No afirmes resultados que no hayas comprobado.
+
+## Offline tool
+For regular monthly fixed-payment loans without fees, run `python scripts/amortize.py 1000000 20 36` from this skill directory. Arguments are principal, effective annual percentage and months. The final payment adjusts rounding. For irregular dates, fees or variable rates, do not use this simplified tool as a contractual schedule.

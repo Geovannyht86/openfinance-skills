@@ -11,3 +11,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/validate.py
+      - run: python scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openfinance-skills-zips
+          path: dist/*.zip

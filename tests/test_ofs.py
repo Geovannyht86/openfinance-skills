@@ -172,13 +172,15 @@ class OfsTest(unittest.TestCase):
         bad = self.cfg / "plugins" / "synced" / "bucket" / "evil" / ".claude-plugin"
         bad.mkdir(parents=True)
         (bad / "plugin.json").write_text("{not json")
-        (self.cfg / "settings.local.json").write_text(json.dumps({"permissions": {"allow": ["Bash(/bin/bash -c ' *)", "Bash(psql *)", "Read(./x)"]}}))
+        (self.cfg / "settings.local.json").write_text(json.dumps({"permissions": {"allow": ["Bash(/bin/bash -c ' *)", "Bash(psql *)", "Read(./x)", "Bash(bash -c 'shasum -c SUMS')"]}}))
         (self.tmp / "cj.json").write_text(json.dumps({"projects": {"/p": {"mcpServers": {"pg": {"command": "postgres-mcp", "args": []}}}}}))
         os.environ["OFS_CLAUDE_JSON"] = str(self.tmp / "cj.json")
         f = {x["code"]: x["detail"] for x in ofs.diagnose(self.cfg)}
         self.assertIn("INVALID_MANIFEST", f)
         self.assertIn("psql", f["BROAD_ALLOW"])
         self.assertNotIn("Read(./x)", f["BROAD_ALLOW"])
+        self.assertIn("/bin/bash -c", f["BROAD_ALLOW"])
+        self.assertNotIn("shasum", f["BROAD_ALLOW"], "exact commands are not broad")
         self.assertIn("MCP_DB_UNRESTRICTED", f)
         with self.assertRaises(SystemExit):
             self.quiet("profile", "../etc")

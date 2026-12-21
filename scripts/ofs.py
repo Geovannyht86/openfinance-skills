@@ -24,7 +24,8 @@ PROFILES = {
     "oss": ["engineering"],
     "minimal": [],
 }
-RISKY_ALLOW = re.compile(r"^Bash\((/bin/)?(ba|z)?sh (-x )?-c|^Bash\((python3?|node|psql|pip3? install|brew install|npm install|curl|sudo|rm) \*\)$|^Bash$|^Bash\(\*\)$")
+# wildcard rules that let any interpreter/installer run without a prompt; exact commands are fine
+RISKY_ALLOW = re.compile(r"^Bash$|^Bash\(\*\)$|^Bash\((/bin/)?(ba|z)?sh( -x)? -c ' \*\)$|^Bash\((python3?|node|psql|pip3? install|brew install|npm install|curl|sudo|rm) \*\)$")
 
 
 def config_dir():

@@ -19,3 +19,8 @@ jobs:
         with:
           name: openfinance-skills-zips
           path: dist/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claude-desktop-plugin
+          path: dist/openfinance-plugin.zip
+          if-no-files-found: error

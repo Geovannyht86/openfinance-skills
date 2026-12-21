@@ -19,6 +19,16 @@ def main():
             for item in sorted(path.parent.rglob("*")):
                 if item.is_file() and "__pycache__" not in item.parts:
                     z.write(item, str(item))
+    with zipfile.ZipFile(out / "openfinance-plugin.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(".claude-plugin/plugin.json", ".claude-plugin/plugin.json")
+        for path in paths:
+            for item in sorted(path.parent.rglob("*")):
+                if item.is_file() and "__pycache__" not in item.parts:
+                    z.write(item, str(item))
+    with zipfile.ZipFile(out / "openfinance-plugin.zip") as z:
+        import json
+        assert json.loads(z.read(".claude-plugin/plugin.json"))["name"] == "openfinance"
+        assert len([n for n in z.namelist() if n.endswith("/SKILL.md")]) == len(paths)
     for path in out.glob("*.zip"):
         with zipfile.ZipFile(path) as z:
             assert z.testzip() is None

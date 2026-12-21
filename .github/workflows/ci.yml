@@ -27,6 +27,7 @@ jobs:
         with:
           name: claude-plugins
           path: |
+            dist/openfinance.zip
             dist/openfinance-finance.zip
             dist/openfinance-web.zip
             dist/openfinance-business.zip

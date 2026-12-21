@@ -1,7 +1,7 @@
 ---
 name: web-privacy-reviewer
 description: Review document privacy under Colombian data protection law: encryption, document portals, personal data handling. Use for privacy impact reviews.
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Skill
 model: sonnet
 ---
 Use relevant available skills: web-privacy-colombia, document-encryption, document-portal.

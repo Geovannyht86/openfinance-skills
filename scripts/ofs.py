@@ -59,13 +59,6 @@ def components(m):
     return out
 
 
-def tree_hash(path):
-    h = hashlib.sha256()
-    for f in sorted(p for p in Path(path).rglob("*") if p.is_file() and ".in_use" not in p.parts and "__pycache__" not in p.parts):
-        h.update(str(f.relative_to(path)).encode() + b"\0" + f.read_bytes())
-    return h.hexdigest()[:12]
-
-
 def tree_files(path):
     return {str(p.relative_to(path)): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in Path(path).rglob("*") if p.is_file() and ".in_use" not in p.parts and "__pycache__" not in p.parts}
@@ -161,7 +154,7 @@ def diagnose(cfg=None, repo=REPO):
     for src, s in (("settings.json", settings), ("settings.local.json", local)):
         risky = [a for a in s.get("permissions", {}).get("allow", []) if RISKY_ALLOW.search(a)]
         if risky:
-            add("high", "BROAD_ALLOW", f"{src} auto-allows arbitrary execution: {risky}", "remove these allow rules")
+            add("high", "BROAD_ALLOW", f"{src} auto-allows arbitrary execution: {[r[:60] for r in risky]}", "remove these allow rules")
 
     # 5. MCP servers (~/.claude.json sits beside the config dir)
     cj = load_json(Path(os.environ.get("OFS_CLAUDE_JSON", cfg.parent / ".claude.json")), {}) or {}
@@ -200,15 +193,46 @@ def run(args, dry):
     return 0
 
 
-def backup(cfg, actions):
-    b = cfg / "backups" / f"openfinance-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 10**9:09d}"
-    b.mkdir(parents=True, mode=0o700)
-    for rel in ("settings.json", "plugins/installed_plugins.json", "plugins/known_marketplaces.json"):
-        if (cfg / rel).exists():
-            (b / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(cfg / rel, b / rel)
-    (b / "actions.json").write_text(json.dumps(actions, indent=2))
-    return b
+def edit_json(path, fn):
+    """Atomic read-modify-write of a JSON settings file."""
+    path = Path(path)
+    d = load_json(path, {}) or {}
+    fn(d)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(d, indent=2) + "\n")
+    os.replace(tmp, path)
+
+
+class Journal:
+    """Backup dir + actions.json rewritten after every completed step, so an interrupted
+    run can still be rolled back, and rollback only undoes what this run did."""
+
+    def __init__(self, cfg, profile):
+        self.dir = cfg / "backups" / f"openfinance-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 10**9:09d}"
+        self.dir.mkdir(parents=True, mode=0o700)
+        if (cfg / "settings.json").exists():  # manual disaster copy only; rollback never restores it wholesale
+            shutil.copy2(cfg / "settings.json", self.dir / "settings.json")
+        self.data = {"profile": profile, "done": [], "complete": False}
+        self.save()
+
+    def save(self):
+        (self.dir / "actions.json").write_text(json.dumps(self.data, indent=2))
+
+    def record(self, entry):
+        self.data["done"].append(entry)
+        self.save()
+
+
+def lock(cfg):
+    import fcntl  # POSIX only; shortcut: no Windows support, add msvcrt locking if needed
+    cfg.mkdir(parents=True, exist_ok=True)
+    fh = open(cfg / ".openfinance.lock", "w")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise SystemExit("another ofs.py run holds the lock; try again when it finishes")
+    return fh
 
 
 def plan(cfg, profile, source):
@@ -247,56 +271,100 @@ def plan(cfg, profile, source):
 
 
 def install(profile, source, dry):
+    if dry:
+        return _install(profile, source, dry)
+    with lock(config_dir()):  # closing the file releases the lock even on failure
+        return _install(profile, source, dry)
+
+
+def _install(profile, source, dry):
     cfg = config_dir()
     steps, moves = plan(cfg, profile, source)
     if not steps and not moves:
         print("nothing to do: already consistent for profile", profile or "current")
         return
-    b = None if dry else backup(cfg, {"profile": profile, "steps": steps, "moved_skills": moves})
+    j = None if dry else Journal(cfg, profile)
     for s in steps:
+        before = (load_json(cfg / "settings.json", {}) or {}).get("enabledPlugins", {}).get(s[-1])
         run(s, dry)
+        if j:
+            after = (load_json(cfg / "settings.json", {}) or {}).get("enabledPlugins", {}).get(s[-1])
+            j.record({"cmd": s, "file": str(cfg / "settings.json"), "key": s[-1], "prev": before, "new": after})
     for n in moves:
-        print(("DRY " if dry else "") + f"archive ~/.claude/skills/{n} -> {b or '<backup>'}/skills/{n}")
-        if not dry:
-            (b / "skills").mkdir(exist_ok=True)
-            shutil.move(str(cfg / "skills" / n), str(b / "skills" / n))
-    if b:
-        print("backup:", b, "\nrestart Claude Code or run /reload-plugins, then: python3 scripts/ofs.py verify")
+        print(("DRY " if dry else "") + f"archive ~/.claude/skills/{n} -> {j.dir if j else '<backup>'}/skills/{n}")
+        if j:
+            (j.dir / "skills").mkdir(exist_ok=True)
+            shutil.move(str(cfg / "skills" / n), str(j.dir / "skills" / n))
+            j.record({"move": n})
+    if j:
+        j.data["complete"] = True
+        j.save()
+        print("backup:", redact(str(j.dir)), "\nrestart Claude Code or run /reload-plugins, then: python3 scripts/ofs.py verify")
+
+
+def undo_key(entry):
+    """Put a settings key back only if it still holds the value we wrote."""
+    path, key = Path(entry["file"]), entry["key"]
+    cur = (load_json(path, {}) or {}).get("enabledPlugins", {}).get(key)
+    if cur != entry["new"]:
+        print(f"skip {key}: changed since install ({entry['new']} -> {cur}), keeping current value")
+        return
+
+    def put(d):
+        ep = d.setdefault("enabledPlugins", {})
+        ep.pop(key, None) if entry["prev"] is None else ep.__setitem__(key, entry["prev"])
+    edit_json(path, put)
 
 
 def rollback(path):
+    with lock(config_dir()):  # closing the file releases the lock even on failure
+        return _rollback(path)
+
+
+def _rollback(path):
     cfg = config_dir()
-    backups = sorted((cfg / "backups").glob("openfinance-*"))
-    b = Path(path) if path else (backups[-1] if backups else None)
+    journals = sorted(p.parent for p in (cfg / "backups").glob("openfinance-*/actions.json"))
+    b = Path(path) if path else (journals[-1] if journals else None)
     if not b or not (b / "actions.json").exists():
         raise SystemExit("no openfinance backup found")
-    actions = json.loads((b / "actions.json").read_text())
-    for s in actions["steps"]:
-        if s[1] == "install":
-            run(["plugin", "uninstall", s[2]], False)
-    if ["plugin", "marketplace", "add"] == actions["steps"][0][:3] if actions["steps"] else False:
-        run(["plugin", "marketplace", "remove", MARKET], False)
-    if (b / "settings.json").exists():  # restores enabledPlugins, incl. re-enabling synced copies
-        shutil.copy2(b / "settings.json", cfg / "settings.json")
-    for n in actions["moved_skills"]:
-        if (b / "skills" / n).exists() and not (cfg / "skills" / n).exists():
-            shutil.move(str(b / "skills" / n), str(cfg / "skills" / n))
-    print("restored from", b)
+    data = json.loads((b / "actions.json").read_text())
+    installed = (load_json(cfg / "plugins" / "installed_plugins.json", {}) or {}).get("plugins", {})
+    for e in reversed(data["done"]):
+        if "move" in e:
+            n = e["move"]
+            if (b / "skills" / n).exists() and not (cfg / "skills" / n).exists():
+                shutil.move(str(b / "skills" / n), str(cfg / "skills" / n))
+            elif (cfg / "skills" / n).exists():
+                print(f"skip skill {n}: a newer copy exists, archive kept in backup")
+        elif e["cmd"][1] == "install":
+            if e["key"] in installed:
+                run(["plugin", "uninstall", e["key"]], False)
+        elif e["cmd"][1] == "marketplace":
+            run(["plugin", "marketplace", "remove", MARKET], False)
+        elif "key" in e:  # enable/disable and profile keys
+            undo_key(e)
+    (b / "actions.json").rename(b / "actions.rolled-back.json")  # a second rollback picks the previous run
+    print("rolled back", redact(str(b)))
 
 
 def set_profile(profile, project):
-    target = Path(project) / ".claude" / "settings.local.json" if project else config_dir() / "settings.json"
-    s = load_json(target, {}) or {}
-    if target.exists():
-        shutil.copy2(target, target.with_suffix(".json.ofs-bak"))
-    ep = s.setdefault("enabledPlugins", {})
+    with lock(config_dir()):  # closing the file releases the lock even on failure
+        return _set_profile(profile, project)
+
+
+def _set_profile(profile, project):
+    cfg = config_dir()
+    target = Path(project) / ".claude" / "settings.local.json" if project else cfg / "settings.json"
+    j = Journal(cfg, profile)
+    cur = (load_json(target, {}) or {}).get("enabledPlugins", {})
     for p in PROFILES["all"]:
-        ep[f"openfinance-{p}@{MARKET}"] = p in PROFILES[profile]
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(".tmp")
-    tmp.write_text(json.dumps(s, indent=2) + "\n")
-    os.replace(tmp, target)
-    print(f"profile {profile} written to {target}")
+        key, new = f"openfinance-{p}@{MARKET}", p in PROFILES[profile]
+        if cur.get(key) != new:
+            edit_json(target, lambda d: d.setdefault("enabledPlugins", {}).__setitem__(key, new))
+            j.record({"cmd": ["profile", "set", profile], "file": str(target), "key": key, "prev": cur.get(key), "new": new})
+    j.data["complete"] = True
+    j.save()
+    print(f"profile {profile} written to {redact(str(target))}")
 
 
 def verify():
@@ -308,7 +376,15 @@ def verify():
     print("verify ok")
 
 
+def redact(text):
+    """Keep reports shareable: no home path, no URL credentials, no long command bodies."""
+    text = text.replace(str(Path.home()), "~")
+    text = re.sub(r"(://[^:/@\s\"']+):[^@\s\"']+@", r"\1:***@", text)
+    return re.sub(r"(?i)((?:password|passwd|token|secret|api[_-]?key)[=:]\s*)[^\s,'\"]+", r"\1***", text)
+
+
 def report(findings, as_json=False):
+    findings = [{k: redact(v) for k, v in f.items()} for f in findings]
     if as_json:
         print(json.dumps(findings, indent=2))
         return

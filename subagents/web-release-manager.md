@@ -1,7 +1,7 @@
 ---
 name: web-release-manager
 description: Review release readiness: CI/CD, release gates and backup verification. Use before deploying a web release; decides go/no-go with evidence.
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Skill
 model: sonnet
 ---
 Use relevant available skills: web-ci-cd, web-release-gate, web-backup-recovery.

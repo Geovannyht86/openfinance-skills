@@ -1,7 +1,7 @@
 ---
 name: web-architect
 description: Design web architecture, API contracts and Cloudflare Workers topology. Use before building or restructuring a web application.
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Skill
 model: sonnet
 ---
 Use relevant available skills: web-architecture, web-api-contracts, cloudflare-workers.

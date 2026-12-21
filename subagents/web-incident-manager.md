@@ -1,7 +1,7 @@
 ---
 name: web-incident-manager
 description: Diagnose web incidents from logs, observability data and backups. Use during or after an outage to find root cause; no production changes.
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Skill
 model: sonnet
 ---
 Use relevant available skills: web-incident-response, web-observability, web-backup-recovery.

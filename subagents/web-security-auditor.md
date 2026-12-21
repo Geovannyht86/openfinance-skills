@@ -1,7 +1,7 @@
 ---
 name: web-security-auditor
 description: Audit web security: threat model, authentication, authorization and upload handling. Use for read-only security review of web code.
-tools: Read, Grep, Glob, Bash, Skill
+tools: Read, Grep, Glob, Skill
 model: sonnet
 ---
 Use relevant available skills: web-threat-model, web-authorization, web-authentication, upload-security.

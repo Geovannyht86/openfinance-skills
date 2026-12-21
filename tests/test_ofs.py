@@ -29,9 +29,16 @@ elif a[0] == "install":
     rw("settings.json", lambda d: d.setdefault("enabledPlugins", {}).update({a[1]: True}))
 elif a[0] == "uninstall":
     rw("plugins/installed_plugins.json", lambda d: d.get("plugins", {}).pop(a[1], None))
+    rw("settings.json", lambda d: d.get("enabledPlugins", {}).pop(a[1], None))
 elif a[0] in ("enable", "disable"):
     rw("settings.json", lambda d: d.setdefault("enabledPlugins", {}).update({a[1]: a[0] == "enable"}))
 '''
+
+
+REVIEWERS = {"open-auditor", "open-security", "web-architect", "web-security-auditor", "web-privacy-reviewer",
+             "web-release-manager", "web-incident-manager", "open-business", "open-entrepreneur", "open-legal", "open-research"}
+BASH_ALLOWED = {"open-cto", "web-platform-engineer", "web-qa-engineer",  # builders run tests
+                "open-cfo", "open-risk"}  # Decimal calculations; instructed never to write
 
 
 class OfsTest(unittest.TestCase):
@@ -92,8 +99,10 @@ class OfsTest(unittest.TestCase):
             tools = {t.strip() for t in fm["tools"].split(",")}
             self.assertNotIn("Agent", tools)
             self.assertTrue(tools <= {"Read", "Grep", "Glob", "Bash", "Edit", "Write", "Skill", "WebFetch", "WebSearch"}, f)
-            if f.stem in ("open-auditor", "open-security", "web-security-auditor", "web-release-manager", "web-privacy-reviewer"):
-                self.assertFalse(tools & {"Edit", "Write"}, f"{f.stem} is a reviewer and must not edit")
+            if f.stem in REVIEWERS:  # read-only must not depend on interactive permission prompts
+                self.assertFalse(tools & {"Edit", "Write", "Bash", "NotebookEdit"}, f"{f.stem} is a reviewer")
+            if "Bash" in tools:
+                self.assertIn(f.stem, BASH_ALLOWED, f"{f.stem} must justify Bash")
 
     def test_diagnose_is_read_only_and_finds_legacy_duplicates(self):
         before = {p: p.read_bytes() for p in self.cfg.rglob("*") if p.is_file()}
@@ -136,6 +145,64 @@ class OfsTest(unittest.TestCase):
         self.assertTrue((self.cfg / "skills" / "loan-calculator" / "SKILL.md").exists())
         self.assertIn("plugin marketplace remove openfinance-skills", self.calls())
         self.assertEqual(sum(c.startswith("plugin uninstall") for c in self.calls()), 4)
+
+    def test_rollback_keeps_later_legitimate_changes(self):
+        self.quiet("install")
+        s = json.loads((self.cfg / "settings.json").read_text())
+        s["theme"] = "dark"                                # unrelated later change
+        s["enabledPlugins"]["credit-risk@synced"] = True   # user deliberately re-enabled it
+        s["enabledPlugins"]["new@x"] = True
+        (self.cfg / "settings.json").write_text(json.dumps(s))
+        out = self.quiet("rollback")
+        s = json.loads((self.cfg / "settings.json").read_text())
+        self.assertEqual(s["theme"], "dark")
+        self.assertTrue(s["enabledPlugins"]["credit-risk@synced"])
+        self.assertTrue(s["enabledPlugins"]["new@x"])
+        self.assertNotIn("open-cfo@synced", s["enabledPlugins"], "our own disable is undone")
+        self.assertIn("skip credit-risk@synced", out)
+
+    def test_concurrent_run_is_refused(self):
+        held = ofs.lock(self.cfg)
+        try:
+            with self.assertRaises(SystemExit) as e:
+                self.quiet("install")
+            self.assertIn("lock", str(e.exception))
+        finally:
+            held.close()
+        self.quiet("install")  # lock released
+
+    def test_interrupted_install_rolls_back_only_completed_steps(self):
+        os.environ["FAKE_FAIL"] = "install"
+        try:
+            with self.assertRaises(SystemExit):
+                self.quiet("install")
+        finally:
+            os.environ.pop("FAKE_FAIL")
+        j = json.loads(next((self.cfg / "backups").glob("*/actions.json")).read_text())
+        self.assertFalse(j["complete"])
+        self.assertEqual([e["cmd"][1] for e in j["done"]], ["marketplace"])
+        self.quiet("rollback")
+        self.assertEqual(self.calls()[-1], "plugin marketplace remove openfinance-skills")
+        self.assertFalse(any(c.startswith("plugin uninstall") for c in self.calls()))
+
+    def test_profile_rollback_only_reverts_own_keys(self):
+        proj = self.tmp / "p"
+        (proj / ".claude").mkdir(parents=True)
+        (proj / ".claude" / "settings.local.json").write_text(json.dumps({"enabledPlugins": {"mine@x": True}, "env": {"A": "1"}}))
+        self.quiet("profile", "web", "--project", str(proj))
+        self.quiet("rollback")
+        self.assertEqual(json.loads((proj / ".claude" / "settings.local.json").read_text()),
+                         {"enabledPlugins": {"mine@x": True}, "env": {"A": "1"}})
+
+    def test_report_redacts_private_data(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ofs.report([{"severity": "high", "code": "X", "fix": "",
+                         "detail": f"{Path.home()}/proj postgresql://admin:Sup3rS3cret@db:5432/x password=hunter2"}])
+        text = out.getvalue()
+        for leak in (str(Path.home()), "Sup3rS3cret", "hunter2"):
+            self.assertNotIn(leak, text)
+        self.assertIn("~/proj", text)
 
     def test_interrupted_install_is_completed_by_repair(self):
         os.environ["FAKE_FAIL"] = "install"

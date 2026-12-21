@@ -56,6 +56,10 @@ class OfsTest(unittest.TestCase):
         # legacy state seen on a real machine: personal copy, synced skill copy, agent packed as a skill
         shutil.copytree(ofs.REPO / "skills" / "loan-calculator", self.cfg / "skills" / "loan-calculator")
         sync = self.cfg / "plugins" / "synced" / "bucket"
+        allin = sync / "openfinance"  # the Desktop all-in-one upload, synced back to Claude Code
+        (allin / ".claude-plugin").mkdir(parents=True)
+        (allin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "openfinance"}))
+        shutil.copytree(ofs.REPO / "skills" / "fraud-detection", allin / "skills" / "fraud-detection")
         for name, body in (("credit-risk", (ofs.REPO / "skills/credit-risk/SKILL.md").read_text()),
                            ("open-cfo", "---\nname: open-cfo\ndescription: d\n---\nx\n")):
             (sync / name / ".claude-plugin").mkdir(parents=True)
@@ -123,6 +127,7 @@ class OfsTest(unittest.TestCase):
         self.assertEqual(sum("install openfinance-" in c for c in first), 4)
         self.assertIn("plugin disable credit-risk@synced", first)
         self.assertIn("plugin disable open-cfo@synced", first)
+        self.assertIn("plugin disable openfinance@synced", first, "the all-in-one Desktop upload must not duplicate local plugins")
         self.assertFalse((self.cfg / "skills" / "loan-calculator").exists())
         s = json.loads((self.cfg / "settings.json").read_text())
         self.assertEqual(s["theme"], "auto")

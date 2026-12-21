@@ -6,6 +6,8 @@ dist/openfinance-<area>.zip    one Claude plugin per marketplace entry, for clau
                                "Upload plugin" (Chat loads skills; Cowork and Code also
                                load agents/). Generated from marketplace.json, so the
                                uploaded plugin and the Claude Code install never diverge.
+dist/openfinance.zip           all four entries merged into one plugin (51 skills, 17 agents):
+                               the single upload for Claude Desktop and Cowork
 dist/SHA256SUMS
 """
 import hashlib, json, zipfile
@@ -44,7 +46,12 @@ def main():
             for item in files(path.parent):
                 add(z, item, str(item))
     market = json.loads(Path(".claude-plugin/marketplace.json").read_text())
-    for entry in market["plugins"]:
+    entries = list(market["plugins"])
+    entries.append({"name": "openfinance", "version": entries[0]["version"],
+                    "description": "OpenFinance: all finance, web, business and engineering skills and subagents",
+                    "skills": [s for e in entries for s in e["skills"]], "agents": [a for e in entries for a in e["agents"]]})
+    assert len(set(entries[-1]["skills"])) == len(entries[-1]["skills"]) and len(set(entries[-1]["agents"])) == len(entries[-1]["agents"])
+    for entry in entries:
         manifest = {k: entry[k] for k in ("name", "version", "description")}
         manifest["author"] = market["owner"]
         with zipfile.ZipFile(out / f"{entry['name']}.zip", "w") as z:

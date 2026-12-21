@@ -1,0 +1,13 @@
+{
+  "name": "openfinance-skills",
+  "owner": {
+    "name": "OpenFinance Skills contributors"
+  },
+  "plugins": [
+    {
+      "name": "openfinance",
+      "source": "./",
+      "description": "Twelve financial and engineering skills"
+    }
+  ]
+}

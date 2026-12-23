@@ -12,18 +12,25 @@ jobs:
           python-version: '3.12'
       - run: python scripts/validate.py
       - run: python -m unittest discover -s tests -v
-      - run: python -m json.tool .claude-plugin/plugin.json
       - run: python -m json.tool .claude-plugin/marketplace.json
       - run: python -m pip install -r mcp_server/requirements.txt
       - run: python -m pip check
       - run: python -c "from mcp_server.server import loan_summary; assert loan_summary('100','0',2)['final_balance'] in ('0','0.00')"
+      - run: PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1) sh tests/test_postgres_readonly.sh
       - run: python scripts/package.py
       - uses: actions/upload-artifact@v4
         with:
           name: openfinance-skills-zips
           path: dist/*.zip
+      - run: cd dist && sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: claude-desktop-plugin
-          path: dist/openfinance-plugin.zip
+          name: claude-plugins
+          path: |
+            dist/openfinance.zip
+            dist/openfinance-finance.zip
+            dist/openfinance-web.zip
+            dist/openfinance-business.zip
+            dist/openfinance-engineering.zip
+            dist/SHA256SUMS
           if-no-files-found: error

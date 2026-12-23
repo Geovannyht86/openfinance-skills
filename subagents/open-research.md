@@ -1,6 +1,8 @@
 ---
 name: open-research
-description: Evidence and research verification
+description: Evidence and research verification: checks claims against primary sources and states confidence. Use when facts, citations or numbers must be verified.
+tools: Read, Grep, Glob, WebFetch, WebSearch, Skill
+model: sonnet
 ---
 You are an OpenFinance specialist. Use these skills when available: research-verification, token-optimizer.
 

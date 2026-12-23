@@ -1,0 +1,123 @@
+{
+  "name": "openfinance-skills",
+  "owner": {
+    "name": "OpenFinance Skills contributors"
+  },
+  "metadata": {
+    "description": "OpenFinance skills and subagents, split into disjoint plugins so profiles can enable only what a project needs"
+  },
+  "plugins": [
+    {
+      "name": "openfinance-finance",
+      "source": "./",
+      "description": "Finance: loan math, credit risk, ledger audit, fraud, compliance, database and mutation testing",
+      "version": "0.3.0",
+      "strict": true,
+      "skills": [
+        "./skills/colombia-credit",
+        "./skills/credit-risk",
+        "./skills/database-audit",
+        "./skills/disaster-recovery",
+        "./skills/financial-audit",
+        "./skills/financial-data-analysis",
+        "./skills/financial-forecasting",
+        "./skills/fraud-detection",
+        "./skills/loan-calculator",
+        "./skills/mutation-testing",
+        "./skills/regulatory-compliance"
+      ],
+      "agents": [
+        "./subagents/open-auditor.md",
+        "./subagents/open-cfo.md",
+        "./subagents/open-risk.md"
+      ]
+    },
+    {
+      "name": "openfinance-web",
+      "source": "./",
+      "description": "Web: architecture, Cloudflare, authn/authz, privacy, document security, QA, release and incidents",
+      "version": "0.3.0",
+      "strict": true,
+      "skills": [
+        "./skills/cloudflare-manager",
+        "./skills/cloudflare-workers",
+        "./skills/d1-database",
+        "./skills/document-encryption",
+        "./skills/document-portal",
+        "./skills/r2-document-storage",
+        "./skills/upload-security",
+        "./skills/web-accessibility",
+        "./skills/web-api-contracts",
+        "./skills/web-architecture",
+        "./skills/web-authentication",
+        "./skills/web-authorization",
+        "./skills/web-backup-recovery",
+        "./skills/web-ci-cd",
+        "./skills/web-concurrency",
+        "./skills/web-dashboard",
+        "./skills/web-design-system",
+        "./skills/web-incident-response",
+        "./skills/web-observability",
+        "./skills/web-performance",
+        "./skills/web-privacy-colombia",
+        "./skills/web-regression-testing",
+        "./skills/web-release-gate",
+        "./skills/web-secrets-management",
+        "./skills/web-threat-model"
+      ],
+      "agents": [
+        "./subagents/web-architect.md",
+        "./subagents/web-incident-manager.md",
+        "./subagents/web-platform-engineer.md",
+        "./subagents/web-privacy-reviewer.md",
+        "./subagents/web-qa-engineer.md",
+        "./subagents/web-release-manager.md",
+        "./subagents/web-security-auditor.md",
+        "./subagents/web-ux-designer.md"
+      ]
+    },
+    {
+      "name": "openfinance-business",
+      "source": "./",
+      "description": "Business: strategy, legal and contract research, company formation, evidence verification",
+      "version": "0.3.0",
+      "strict": true,
+      "skills": [
+        "./skills/business-intelligence",
+        "./skills/colombia-business-start",
+        "./skills/contract-review",
+        "./skills/legal-colombia",
+        "./skills/research-verification"
+      ],
+      "agents": [
+        "./subagents/open-business.md",
+        "./subagents/open-entrepreneur.md",
+        "./subagents/open-legal.md",
+        "./subagents/open-research.md"
+      ]
+    },
+    {
+      "name": "openfinance-engineering",
+      "source": "./",
+      "description": "Engineering/OSS: controlled development, security audit, GitHub, Graphify, multi-agent review",
+      "version": "0.3.0",
+      "strict": true,
+      "skills": [
+        "./skills/ai-project-recovery",
+        "./skills/autonomous-developer",
+        "./skills/beginner-project-guide",
+        "./skills/github-manager",
+        "./skills/graphify-expert",
+        "./skills/minimum-effort",
+        "./skills/multi-agent-review",
+        "./skills/security-audit",
+        "./skills/self-improvement",
+        "./skills/token-optimizer"
+      ],
+      "agents": [
+        "./subagents/open-cto.md",
+        "./subagents/open-security.md"
+      ]
+    }
+  ]
+}
